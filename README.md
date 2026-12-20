@@ -2,9 +2,13 @@
 
 Εφαρμογή για κινητά που μειώνει τη σπατάλη φαγητού στο σπίτι. Προβλέπει πότε θα χαλάσει κάθε τρόφιμο με ένα **decision tree εκπαιδευμένο σε συνθετικά δεδομένα** και προτείνει συνταγές με ό,τι έχεις, δίνοντας προτεραιότητα στα υλικά που λήγουν σύντομα.
 
-- **HW1:** πρώτο διαδραστικό mockup.
-- **HW2:** V2 βάσει των αξιολογήσεων 5 ομάδων, δες [`REPORT.md`](REPORT.md).
-- **HW3 (αυτή η έκδοση):** πραγματικό μοντέλο πίσω από την πρόβλεψη λήξης.
+Το repo περιέχει την **τελική έκδοση (HW3)**. Τα προηγούμενα στάδια βρίσκονται στο ιστορικό του git:
+
+| Εργασία | Τι είναι | Πού |
+|---|---|---|
+| HW1 | πρώτο διαδραστικό mockup | tag [`v1-hw1`](https://github.com/vasilisikkas12/hw1_mockup/tree/v1-hw1) |
+| HW2 | V2 βάσει των αξιολογήσεων 5 ομάδων | tag [`v2-hw2`](https://github.com/vasilisikkas12/hw1_mockup/tree/v2-hw2), αναφορά: [`docs/hw2/REPORT.md`](docs/hw2/REPORT.md) και [`docs/hw2/report_reviews.pdf`](docs/hw2/report_reviews.pdf) (οι αξιολογήσεις όπως ελήφθησαν) |
+| HW3 | πραγματικό μοντέλο (decision tree) πίσω από την πρόβλεψη λήξης | αυτή η έκδοση (`main`) |
 
 ## Τι κάνει
 1. **🍳 Συνταγές (αρχική):** αναζήτηση και προτάσεις με εικόνα και βήματα, φίλτρα διατροφής και χρόνου, αγαπημένες και ιστορικό. Οι προτάσεις βασίζονται στο ψυγείο σου και τα υλικά που λήγουν σύντομα εμφανίζονται πρώτα.
@@ -48,10 +52,10 @@ app.py                    σημείο εκκίνησης
 smartpantry/              data, logic, predictor (σύνδεση με το μοντέλο), state, pages
 ml/                       config, generate_data, features, train, spoilage_tree.joblib
 data/synthetic_spoilage.csv
-docs/                     model_report.md, decision_tree_top.png
+docs/                     model_report.md, decision_tree_top.png (HW3)
+docs/hw2/                 REPORT.md και report_reviews.pdf (HW2)
 assets/                   εικόνες, CSS, δείγματα
 tools/generate_images.py  (προαιρετικό) δημιουργία εικόνων
-REPORT.md                 αναφορά HW2
 ```
 
 ## Εγκατάσταση και εκτέλεση
