@@ -8,7 +8,8 @@ st.set_page_config(
     initial_sidebar_state="collapsed",  # στο κινητό το sidebar δεν καλύπτει την οθόνη
 )
 
-from smartpantry import pages, state  # noqa: E402  (μετά το set_page_config)
+from smartpantry import pages, state  # noqa: E402
+from smartpantry.predictor import model_info  # noqa: E402  (μετά το set_page_config)
 from smartpantry.data import (ASSETS_DIR, IMAGES_DIR, PAGE_ADD, PAGE_FRIDGE, PAGE_RECIPES,  # noqa: E402
                               PAGE_SHOP, PAGES)
 
@@ -31,6 +32,17 @@ with st.sidebar:
     st.caption(f"🗑️ Σπατάλη: {ss.wasted_kg:.1f} kg")
     st.caption("Τα στατιστικά ξεκινούν από 0 και ενημερώνονται όταν σημειώνεις τι έκανες με κάθε τρόφιμο.")
     st.divider()
+    with st.expander("⚙️ Ρυθμίσεις χώρων"):
+        st.caption("Η θερμοκρασία επηρεάζει την πρόβλεψη του μοντέλου.")
+        st.slider("Θερμοκρασία ψυγείου (°C)", 1, 10, key="fridge_temp")
+        st.slider("Θερμοκρασία δωματίου (°C)", 15, 32, key="room_temp")
+    info = model_info()
+    if info:
+        st.caption(f"🤖 Μοντέλο: decision tree, εκπαιδευμένο σε συνθετικά δεδομένα. "
+                   f"Σωστή κατάσταση στο test: {info['status_accuracy']:.0%}, "
+                   f"σφάλμα ≤ 1 μέρα: {info['within_1_day']:.0%}.")
+    else:
+        st.warning("Το μοντέλο δεν φορτώθηκε. Χρησιμοποιούνται τυπικές τιμές.")
     with st.expander("ℹ️ Πώς δουλεύει"):
         st.markdown("1. **Πρόσθεσε** τρόφιμα (φωτογραφία ή χειροκίνητα).\n"
                     "2. Δες στο **Ψυγείο** πότε θα χαλάσει το καθένα.\n"

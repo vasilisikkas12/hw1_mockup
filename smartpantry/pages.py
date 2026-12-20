@@ -4,9 +4,20 @@ import streamlit as st
 from . import state
 from .data import (ALL_INGREDIENTS, COUNTER, DIETS, FOODS, FRIDGE, OTHER_FOOD, PAGE_ADD,
                    PAGE_FRIDGE, PAGE_RECIPES, RECIPE_IMAGES_DIR, RECIPES, SAMPLES_DIR)
-from .logic import URGENT_DAYS, days_left, food_info, format_days, freshness, recommend
+from .logic import (URGENT_DAYS, food_info, format_days, freshness, predict_days,
+                    recommend)
 
 ss = st.session_state
+
+
+def model_note(pred, temp_c=None):
+    """Μικρή σημείωση για την προέλευση της εκτίμησης."""
+    if pred.source != "model":
+        return "ℹ️ Εκτίμηση από πίνακα τυπικών τιμών (το μοντέλο δεν είναι διαθέσιμο)."
+    note = f"🤖 Εκτίμηση decision tree · βεβαιότητα {pred.confidence:.0%}"
+    return note + (f" · {temp_c:g} °C" if temp_c is not None else "")
+
+
 RECIPES_BY_SLUG = {r.slug: r for r in RECIPES}
 
 
@@ -116,6 +127,7 @@ def page_add():
         name = st.text_input("Πληκτρολόγησε το τρόφιμο:").strip().capitalize()
     location = st.radio("Πού το φυλάς;", [FRIDGE, COUNTER], horizontal=True)
     days_in = st.slider("Πόσες μέρες το έχεις ήδη;", 0, 15, 0)
+    opened = st.checkbox("📭 Η συσκευασία είναι ανοιγμένη")
 
     info = food_info(name) if name else None
     with st.expander("⚖️ Ποσότητα και τιμή (προαιρετικά)"):
@@ -126,7 +138,9 @@ def page_add():
                                 step=0.1, key=f"price_{name}")
 
     if name:
-        left = days_left(name, location, days_in)
+        temp = state.temp_for(location)
+        pred = predict_days(name, location, days_in, opened, temp)
+        left = pred.days_left
         if choice == OTHER_FOOD:
             st.caption("ℹ️ Για άγνωστα τρόφιμα η εκτίμηση είναι γενική.")
         if left > URGENT_DAYS:
@@ -137,10 +151,11 @@ def page_add():
                 st.button(f"🍳 Δες συνταγές με {name}", on_click=state.find_recipes_for, args=(name,))
         else:
             st.error(f"{info.icon} {name}: πιθανότατα έχει χαλάσει. Έλεγξέ το προσεκτικά.")
+        st.caption(model_note(pred, temp) + " (άλλαξε τη θερμοκρασία από το μενού ☰)")
 
     if st.button("➕ Πρόσθεσε στο ψυγείο", type="primary"):
         if name:
-            state.add_item(name, days_in, location, kg, price)
+            state.add_item(name, days_in, location, kg, price, opened)
             ss.flash = f"Προστέθηκε: {name}"
             ss.goto = PAGE_FRIDGE
             st.rerun()
@@ -161,8 +176,10 @@ def page_fridge():
 
     for item in sorted(ss.fridge, key=state.remaining):
         icon = food_info(item["name"]).icon
-        left = state.remaining(item)
-        label = f"{icon} **{item['name']}** · {item['location']} · {item['kg']:.2f} kg · "
+        pred = state.prediction(item)
+        left = pred.days_left
+        opened_txt = " · ανοιγμένο" if item.get("opened") else ""
+        label = f"{icon} **{item['name']}** · {item['location']}{opened_txt} · {item['kg']:.2f} kg · "
         with st.container(border=True):
             if left > URGENT_DAYS:
                 st.success(label + f"ασφαλές για **{format_days(left)}**")
@@ -170,7 +187,8 @@ def page_fridge():
                 st.warning(label + f"χαλάει σε **{format_days(left)}** ⚠️")
             else:
                 st.error(label + "πιθανότατα έχει χαλάσει")
-            st.progress(freshness(item["name"], item["location"], item["days_in"]), text="Φρεσκάδα")
+            st.progress(freshness(left), text="Φρεσκάδα")
+            st.caption(model_note(pred))
             b1, b2, b3 = st.columns(3)
             if left > 0 and item["name"] in ALL_INGREDIENTS:
                 b1.button("🍳 Συνταγές", key=f"find{item['id']}",

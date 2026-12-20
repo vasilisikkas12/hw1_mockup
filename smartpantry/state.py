@@ -3,7 +3,7 @@ import streamlit as st
 
 from .data import (ALL_INGREDIENTS, FRIDGE, PAGE_FRIDGE, PAGE_RECIPES, PAGES, SAMPLE_FRIDGE,
                    SAMPLE_RECEIPT)
-from .logic import days_left, food_info
+from .logic import food_info, predict_days
 
 ss = st.session_state
 
@@ -21,6 +21,8 @@ DEFAULTS = {
     "history": [],         # ιστορικό συνταγών που μαγείρεψε ο χρήστης (νεότερες πρώτα)
     "shopping": [],
     "flash": None,
+    "fridge_temp": 4,      # ρυθμίσεις χώρων (°C), είσοδοι του μοντέλου
+    "room_temp": 22,
 }
 
 
@@ -40,8 +42,18 @@ def reset_state():
 
 
 # ------------------------------ Ψυγείο -------------------------------------
+def temp_for(location) -> float:
+    return ss.fridge_temp if location == FRIDGE else ss.room_temp
+
+
+def prediction(item):
+    """Πρόβλεψη του μοντέλου για ένα τρόφιμο του ψυγείου."""
+    return predict_days(item["name"], item["location"], item["days_in"],
+                        item.get("opened", False), temp_for(item["location"]))
+
+
 def remaining(item) -> int:
-    return days_left(item["name"], item["location"], item["days_in"])
+    return prediction(item).days_left
 
 
 def expiring_items(limit=3) -> dict:
@@ -49,9 +61,10 @@ def expiring_items(limit=3) -> dict:
     return {i["name"]: remaining(i) for i in ss.fridge if 0 < remaining(i) <= limit}
 
 
-def add_item(name, days_in, location=FRIDGE, kg=None, price=None):
+def add_item(name, days_in, location=FRIDGE, kg=None, price=None, opened=False):
     info = food_info(name)
     ss.fridge.append({"id": ss.next_id, "name": name, "days_in": days_in, "location": location,
+                      "opened": opened,
                       "kg": info.kg if kg is None else kg,
                       "price": info.price if price is None else price})
     ss.next_id += 1
@@ -63,8 +76,8 @@ def go_to(page):
 
 def load_sample(kind):
     sample = SAMPLE_RECEIPT if kind == "receipt" else SAMPLE_FRIDGE
-    for name, days in sample:
-        add_item(name, days)
+    for name, days, opened in sample:
+        add_item(name, days, opened=opened)
     ss.flash = f"✅ Προστέθηκαν {len(sample)} τρόφιμα στο ψυγείο σου."
     ss.goto = PAGE_FRIDGE
 

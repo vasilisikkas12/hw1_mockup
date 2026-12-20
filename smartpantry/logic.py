@@ -2,6 +2,7 @@
 import unicodedata
 from dataclasses import dataclass
 
+from . import predictor
 from .data import DEFAULT_FOOD, FOODS, FRIDGE, Food, Recipe
 
 URGENT_DAYS = 3  # ≤ 3 μέρες = "λήγει σύντομα"
@@ -11,28 +12,32 @@ def food_info(name: str) -> Food:
     return FOODS.get(name, DEFAULT_FOOD)
 
 
-# ------------------------- Predictive model (mockup) -----------------------
+# ----------------------- Predictive model (decision tree) ------------------
 def base_days(name: str, location: str) -> int:
+    """Τυπική διάρκεια ζωής από τον πίνακα (χρησιμοποιείται για τη μπάρα φρεσκάδας)."""
     info = food_info(name)
     return info.fridge_days if location == FRIDGE else info.counter_days
 
 
-def days_left(name: str, location: str, days_in: int) -> int:
-    """Εκτιμώμενες μέρες μέχρι να χαλάσει το τρόφιμο."""
-    return base_days(name, location) - days_in
+def predict_days(name: str, location: str, days_in: int, opened: bool = False,
+                 temp_c: float = None) -> predictor.Prediction:
+    """Πρόβλεψη του εκπαιδευμένου μοντέλου (βλ. ml/train.py)."""
+    return predictor.predict(name, location, days_in, opened, temp_c)
 
 
-def freshness(name: str, location: str, days_in: int) -> float:
-    """Φρεσκάδα από 0.0 (χαλασμένο) έως 1.0 (φρέσκο), για τη μπάρα προόδου."""
-    total = base_days(name, location)
-    if total <= 0:
-        return 0.0
-    return max(0.0, min(1.0, days_left(name, location, days_in) / total))
+def days_left(name: str, location: str, days_in: int, opened: bool = False,
+              temp_c: float = None) -> int:
+    return predict_days(name, location, days_in, opened, temp_c).days_left
+
+
+def freshness(left: int, full_days: int = 10) -> float:
+    """Φρεσκάδα από 0.0 (χαλασμένο) έως 1.0 (10 μέρες ή περισσότερες), για τη μπάρα προόδου."""
+    return max(0.0, min(1.0, left / full_days))
 
 
 def format_days(n: int) -> str:
-    if n > 60:
-        return "πάνω από 2 μήνες"
+    if n >= 15:
+        return "15 μέρες ή περισσότερο"
     return "1 μέρα" if n == 1 else f"{n} μέρες"
 
 
